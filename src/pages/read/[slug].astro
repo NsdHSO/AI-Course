@@ -1,0 +1,304 @@
+---
+import Base from '../../layouts/Base.astro';
+import CommandPalette from '../../components/CommandPalette.astro';
+import {
+  hrefOf,
+  languages,
+  lectureBySlug,
+  materials,
+  slugOf,
+  type Material,
+} from '../../lib/catalog';
+
+export function getStaticPaths() {
+  return materials.map((material) => ({
+    params: { slug: slugOf(material.file) },
+    props: { material },
+  }));
+}
+
+interface Props {
+  material: Material;
+}
+
+const { material } = Astro.props;
+const slug = slugOf(material.file);
+
+const flags = new Map(languages.map((l) => [l.code, l.flag]));
+const names = new Map(languages.map((l) => [l.code, l.native]));
+const langOrder = languages.map((l) => l.code);
+
+const sameLecture = materials.filter((m) => m.lecture === material.lecture);
+
+const langOptions = langOrder
+  .filter((code) => sameLecture.some((m) => m.lang === code))
+  .map((code) => {
+    const candidates = sameLecture.filter((m) => m.lang === code);
+    const pick =
+      candidates.find((m) => m.lang === material.lang && !m.altOf) ??
+      candidates.find((m) => !m.altOf) ??
+      candidates[0];
+    return {
+      code,
+      material: pick,
+      flag: flags.get(code) ?? '',
+      name: names.get(code) ?? code,
+      current: code === material.lang,
+    };
+  });
+
+const canonicalFile = material.altOf ?? material.file;
+const canonicalMaterial = materials.find((m) => m.file === canonicalFile) ?? material;
+const editionMats = [
+  canonicalMaterial,
+  ...(canonicalMaterial.alternates ?? [])
+    .map((alt) => materials.find((m) => m.file === alt.file))
+    .filter((m): m is Material => Boolean(m)),
+];
+
+const title = `${material.lectureLabel} — ${material.langName} · AI Course Hub`;
+const description = material.lead || material.title;
+const designLabel = material.design === 'studio' ? 'Studio edition' : 'Classic edition';
+const hasMultipleLanguages = langOptions.length > 1;
+const BASE = import.meta.env.BASE_URL || '/';
+---
+
+<Base title={title} description={description} bodyClass={`reader${hasMultipleLanguages ? ' has-langs' : ''}`}>
+  <header class="reader-bar" style={`--accent:${material.accent}`}>
+    <a class="icon-btn" href={`${BASE}#lectures`} aria-label="Back to all lectures" title="Back to lectures">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 12H5"></path><path d="m11 18-6-6 6-6"></path>
+      </svg>
+    </a>
+
+    <div class="reader-id">
+      <span class="reader-num">{String(material.lecture).padStart(2, '0')}</span>
+      <div class="reader-titles">
+        <strong>{material.lectureLabel}</strong>
+        <small>{material.langName} · {designLabel} · {material.minutes} min</small>
+      </div>
+    </div>
+
+    <div class="reader-actions">
+      {hasMultipleLanguages && (
+        <nav class="lang-switch" aria-label="Language">
+          {langOptions.map((option) =>
+            option.current ? (
+              <span class="on" title={option.name} aria-current="true">
+                <span class="flag" aria-hidden="true">{option.flag}</span>
+                {option.code}
+              </span>
+            ) : (
+              <a href={hrefOf(option.material)} title={`Read in ${option.name}`}>
+                <span class="flag" aria-hidden="true">{option.flag}</span>
+                {option.code}
+              </a>
+            ),
+          )}
+        </nav>
+      )}
+
+      {editionMats.length > 1 && (
+        <details class="alt-select">
+          <summary>{editionMats.length} editions</summary>
+          <div class="menu">
+            {editionMats.map((edition) => (
+              <a
+                href={hrefOf(edition)}
+                aria-current={edition.file === material.file ? 'page' : undefined}
+              >
+                {edition.langName}
+                {edition.edition ? ` · edition ${edition.edition}` : ' · canonical'}
+                {edition.file === material.file ? ' ✓' : ''}
+              </a>
+            ))}
+          </div>
+        </details>
+      )}
+
+      <a
+        class="icon-btn"
+        href={material.url}
+        target="_blank"
+        rel="noopener"
+        aria-label="Open the raw lecture file in a new tab"
+        title="Open raw file"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 4h6v6"></path><path d="M20 4 10 14"></path>
+          <path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"></path>
+        </svg>
+      </a>
+
+      <button
+        class="icon-btn"
+        id="fullscreen-btn"
+        type="button"
+        aria-label="Toggle fullscreen (F)"
+        title="Fullscreen (F)"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3"></path><path d="M16 3h3a2 2 0 0 1 2 2v3"></path>
+          <path d="M8 21H5a2 2 0 0 1-2-2v-3"></path><path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="reader-frame" id="reader-frame">
+      <div class="reader-loader" id="reader-loader">
+        <div class="loader-inner">
+          <div class="loader-ring" aria-hidden="true"></div>
+          <p>Loading interactive lecture…</p>
+        </div>
+      </div>
+
+      <iframe
+        id="lecture-frame"
+        src={material.url}
+        title={`${material.lectureLabel} — ${material.langName}. Interactive course, seminar and lab.`}
+        allow="fullscreen"
+        allowfullscreen
+        data-slug={slug}
+        data-lecture={String(material.lecture)}
+        data-label={`${material.lectureLabel} — ${material.langName}`}
+        data-raw={material.url}
+      ></iframe>
+    </div>
+  </main>
+
+  <div class="reader-hint" id="reader-hint" aria-hidden="true">
+    <span><kbd>F</kbd> fullscreen</span>
+    <span><kbd>R</kbd> raw file</span>
+    <span><kbd>B</kbd> back</span>
+    <span><kbd>⌘K</kbd> search</span>
+  </div>
+
+  <CommandPalette />
+
+  <script>
+    const baseOf = () => window.location.pathname.replace(/read\/[^/]+\/?(?:index\.html)?$/, '');
+    const frame = document.getElementById('lecture-frame') as HTMLIFrameElement | null;
+    const loader = document.getElementById('reader-loader');
+    const frameWrap = document.getElementById('reader-frame');
+    const hint = document.getElementById('reader-hint');
+    const fullscreenBtn = document.getElementById('fullscreen-btn');
+
+    if (frame) {
+      // Remember this lecture for the "continue" button on the landing page.
+      try {
+        localStorage.setItem(
+          'ai-course:last',
+          JSON.stringify({
+            slug: frame.dataset.slug,
+            lecture: Number(frame.dataset.lecture),
+            title: frame.dataset.label,
+            at: Date.now(),
+          }),
+        );
+      } catch {
+        /* private mode */
+      }
+
+      const reveal = () => {
+        loader?.classList.add('done');
+        frameWrap?.classList.add('ready');
+        setTimeout(() => hint?.classList.add('show'), 700);
+        setTimeout(() => hint?.classList.remove('show'), 6500);
+      };
+
+      frame.addEventListener('load', () => {
+        reveal();
+        interceptInternalLinks();
+        settleToTop();
+      });
+
+      // Safety net if the load event never fires.
+      window.setTimeout(reveal, 9000);
+    }
+
+    /**
+     * Studio lectures scroll themselves down to their tab bar during init.
+     * In the reader we want the first paint to show the lecture hero.
+     */
+    const settleToTop = () => {
+      if (!frame) return;
+      window.setTimeout(() => {
+        try {
+          const win = frame.contentWindow;
+          if (win && win.scrollY > 40 && win.scrollY < 1400) {
+            win.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+          }
+        } catch {
+          /* cross-origin safety */
+        }
+      }, 700);
+    };
+
+    /**
+     * The original lecture pages cross-link each other with relative .html links.
+     * Inside the reader, route those to the hub reader instead of the raw file.
+     */
+    const interceptInternalLinks = () => {
+      if (!frame) return;
+      try {
+        const doc = frame.contentDocument;
+        if (!doc || (doc.documentElement as HTMLElement & { __hubBound?: boolean }).__hubBound) return;
+        (doc.documentElement as HTMLElement & { __hubBound?: boolean }).__hubBound = true;
+
+        doc.addEventListener('click', (event) => {
+          const target = event.target as Element | null;
+          const anchor = target?.closest?.('a[href]') as HTMLAnchorElement | null;
+          if (!anchor) return;
+          const href = anchor.getAttribute('href') || '';
+          if (!/\.html(?:[?#]|$)/i.test(href)) return;
+          const file = href.split(/[?#]/)[0].split('/').pop() || '';
+          const nextSlug = file
+            .replace(/\.html$/i, '')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '');
+          if (!nextSlug) return;
+          event.preventDefault();
+          window.location.href = `${baseOf()}read/${nextSlug}`;
+        });
+      } catch {
+        /* cross-origin safety */
+      }
+    };
+
+    const toggleFullscreen = () => {
+      if (!frame) return;
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      } else {
+        frame.requestFullscreen().catch(() => {});
+      }
+    };
+
+    fullscreenBtn?.addEventListener('click', toggleFullscreen);
+
+    document.addEventListener('fullscreenchange', () => {
+      const active = Boolean(document.fullscreenElement);
+      fullscreenBtn?.setAttribute('aria-label', active ? 'Exit fullscreen (F)' : 'Toggle fullscreen (F)');
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+      const key = event.key.toLowerCase();
+      if (key === 'f') {
+        event.preventDefault();
+        toggleFullscreen();
+      } else if (key === 'r' && frame) {
+        event.preventDefault();
+        window.open(frame.dataset.raw, '_blank', 'noopener');
+      } else if (key === 'b') {
+        event.preventDefault();
+        window.location.href = `${baseOf()}#lectures`;
+      }
+    });
+  </script>
+</Base>

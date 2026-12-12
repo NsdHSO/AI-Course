@@ -1,0 +1,99 @@
+---
+import { hrefOf, languages, type LectureEntry } from '../lib/catalog';
+
+interface Props {
+  entry: LectureEntry;
+}
+
+const { entry } = Astro.props;
+const flags = new Map(languages.map((l) => [l.code, l.flag]));
+const names = new Map(languages.map((l) => [l.code, l.native]));
+const num = String(entry.n).padStart(2, '0');
+const primary = entry.canonical;
+const primaryHref = primary ? hrefOf(primary) : '#lectures';
+const search = [
+  entry.label,
+  entry.topic,
+  `lecture ${entry.n}`,
+  ...entry.editions.flatMap((m) => [m.title, m.headline, m.langName, m.langNative]),
+].join(' ').toLowerCase();
+
+const altCount = entry.editions.reduce((sum, m) => sum + (m.alternates?.length ?? 0), 0);
+
+// Deterministic order for language pills.
+const orderedLangs = languages
+  .map((l) => l.code)
+  .filter((code) => entry.languages.some((group) => group.code === code));
+---
+
+<article
+  class="lecture reveal"
+  style={`--accent:${entry.accent}`}
+  data-lecture={entry.n}
+  data-langs={orderedLangs.join(' ')}
+  data-search={search}
+>
+  {entry.n >= 9 && <span class="badge-new">New</span>}
+
+  <div class="lecture-num">
+    {num}
+    <small>Lecture</small>
+  </div>
+
+  <div class="lecture-body">
+    <h3 class="lecture-title">
+      <a href={primaryHref}>{entry.label}</a>
+    </h3>
+    <p class="lecture-topic">{entry.topic}</p>
+    <div class="lecture-facts">
+      <span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path>
+        </svg>
+        {entry.minutes} min read
+      </span>
+      <span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m12 3 9 5-9 5-9-5 9-5Z"></path><path d="m3 13 9 5 9-5"></path>
+        </svg>
+        {entry.widgets} interactive
+      </span>
+      <span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 5h16M4 12h16M4 19h10"></path>
+        </svg>
+        {entry.languages.length} {entry.languages.length === 1 ? 'edition' : 'languages'}
+      </span>
+    </div>
+  </div>
+
+  <div class="lecture-side">
+    <div class="lang-row" aria-label={`Editions of lecture ${entry.n}`}>
+      {orderedLangs.map((code) => (
+        entry.languages
+          .find((group) => group.code === code)!
+          .materials.map((m) => (
+            <a
+              class:list={['lang-pill', { alt: Boolean(m.altOf) }]}
+              href={hrefOf(m)}
+              data-lang={m.lang}
+              title={`${names.get(m.lang) ?? m.langName}${m.edition ? ` · edition ${m.edition}` : ''} — ${m.headline}`}
+            >
+              <span class="flag" aria-hidden="true">{flags.get(m.lang)}</span>
+              {m.lang}
+              {m.edition && <span aria-hidden="true">·{m.edition}</span>}
+            </a>
+          ))
+      ))}
+    </div>
+    <a class="btn btn-ghost btn-sm lecture-cta" href={primaryHref}>
+      Open lecture
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15">
+        <path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path>
+      </svg>
+    </a>
+    {altCount > 0 && (
+      <span class="edition-note">Includes {altCount} alternate edition{altCount > 1 ? 's' : ''}</span>
+    )}
+  </div>
+</article>

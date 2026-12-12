@@ -1,0 +1,356 @@
+---
+import Base from '../layouts/Base.astro';
+import Nav from '../components/Nav.astro';
+import NeuralCanvas from '../components/NeuralCanvas.astro';
+import LectureCard from '../components/LectureCard.astro';
+import CommandPalette from '../components/CommandPalette.astro';
+import { canonical, languages, lectures, slides, totals } from '../lib/catalog';
+
+const langCounts = languages
+  .map((l) => ({ ...l, count: canonical.filter((m) => m.lang === l.code).length }))
+  .filter((l) => l.count > 0);
+
+const topics = [
+  'Perceptron',
+  'Universal approximation',
+  'Backpropagation',
+  'Cost surfaces',
+  'Momentum',
+  'Adam',
+  'Xavier init',
+  'Batch norm',
+  'Bias–variance',
+  'Regularization',
+  'Locality',
+  'Weight sharing',
+  'Convolution',
+  'Grad-CAM',
+  'Depthwise-separable',
+  'Dilation',
+];
+
+const totalMinutes = lectures.reduce((sum, l) => sum + l.minutes, 0);
+const readingHours = Math.round(totalMinutes / 60);
+---
+
+<Base title="AI Course Hub — interactive lectures on neural networks & deep learning">
+  <Nav />
+
+  <main id="main">
+    <!-- ============================ HERO ============================ -->
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <p class="hero-kicker">
+            <span class="dot" aria-hidden="true"></span>
+            <span><span class="kicker-extra">Artificial Intelligence · </span>Course-Seminar-Lab</span>
+          </p>
+
+          <h1>
+            Six lectures.<br />
+            <span class="gt">One playground.</span>
+          </h1>
+
+          <p class="hero-lead">
+            Neural networks, backpropagation, optimizers, bias–variance, deep learning and
+            convolutions — rebuilt as <b>interactive, self-contained lectures</b> you can drag,
+            draw and break. Course, seminar and lab for every topic, in up to six languages.
+          </p>
+
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="#lectures">
+              Explore the lectures
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14"></path><path d="m6 13 6 6 6-6"></path>
+              </svg>
+            </a>
+            <a class="btn btn-ghost" href="#slides">
+              Course slides
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"></path><path d="M14 3v6h6"></path>
+              </svg>
+            </a>
+            <a class="btn btn-ghost" id="continue-link" href="#" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m6 4 14 8-14 8z"></path>
+              </svg>
+              <span id="continue-label">Continue</span>
+            </a>
+          </div>
+
+          <div class="hero-stats">
+            <div>
+              <strong data-count={totals.lectures}>0</strong>
+              <span>Lectures</span>
+            </div>
+            <div>
+              <strong data-count={totals.editions}>0</strong>
+              <span>Editions</span>
+            </div>
+            <div>
+              <strong data-count={totals.languages}>0</strong>
+              <span>Languages</span>
+            </div>
+            <div>
+              <strong data-count={totals.widgets}>0</strong>
+              <span>Live widgets</span>
+            </div>
+          </div>
+
+          <p class="hero-meta">
+            <span><i aria-hidden="true"></i> {readingHours}h of curated reading</span>
+            <span><i aria-hidden="true"></i> KaTeX math · canvas experiments</span>
+            <span><i aria-hidden="true"></i> Originals served untouched</span>
+          </p>
+        </div>
+
+        <NeuralCanvas />
+      </div>
+    </section>
+
+    <!-- ============================ MARQUEE ============================ -->
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        {[...topics, ...topics].map((topic) => <span>{topic}</span>)}
+      </div>
+    </div>
+
+    <!-- ============================ LECTURES ============================ -->
+    <section class="section" id="lectures">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <p class="kicker">The catalog</p>
+            <h2 class="section-title">All six lectures, <span class="gt">every edition</span></h2>
+            <p class="section-sub">
+              Each lecture ships as a complete standalone page: a course, a problem-solving seminar
+              and a hands-on lab. Pick a language and dive in — the reader wraps the original
+              interactive file, untouched.
+            </p>
+          </div>
+        </div>
+
+        <div class="filter-bar" role="group" aria-label="Filter lectures">
+          <button class="chip" type="button" data-filter-lang="all" aria-pressed="true">
+            All
+            <span class="count">{canonical.length}</span>
+          </button>
+          {langCounts.map((l) => (
+            <button class="chip" type="button" data-filter-lang={l.code} aria-pressed="false">
+              <span aria-hidden="true">{l.flag}</span>
+              {l.native}
+              <span class="count">{l.count}</span>
+            </button>
+          ))}
+          <div class="filter-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="m20 20-3.5-3.5"></path>
+            </svg>
+            <input
+              type="search"
+              id="lecture-search"
+              placeholder="Filter lectures…"
+              autocomplete="off"
+              aria-label="Filter lectures"
+            />
+          </div>
+        </div>
+        <p class="filter-status" id="filter-status" aria-live="polite"></p>
+
+        <div class="lectures" id="lecture-list">
+          {lectures.map((entry) => <LectureCard entry={entry} />)}
+        </div>
+
+        <p class="no-results" id="no-results">
+          Nothing matches that filter. Try “backprop”, “conv”, “română” or clear the search.
+        </p>
+      </div>
+    </section>
+
+    <!-- ============================ SLIDES ============================ -->
+    <section class="section" id="slides">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <p class="kicker">Source material</p>
+            <h2 class="section-title">The original <span class="gt">course slides</span></h2>
+            <p class="section-sub">
+              The Romanian lecture decks that the interactive pages are built from. Full PDFs, print-ready,
+              with every diagram and derivation.
+            </p>
+          </div>
+        </div>
+
+        <div class="slides-grid">
+          {slides.map((s) => (
+            <a class="slide-card reveal" href={s.url} target="_blank" rel="noopener" style={`--accent:${s.accent}`}>
+              <span class="slide-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"></path>
+                  <path d="M14 3v6h6"></path>
+                  <path d="M8 13h8M8 17h5"></path>
+                </svg>
+              </span>
+              <span>
+                <h3>{s.title}</h3>
+                <p>{s.lectureLabel} · {s.langNative} · {(s.size / 1024 / 1024).toFixed(1)} MB</p>
+              </span>
+              <span class="arrow" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20">
+                  <path d="M7 17 17 7"></path><path d="M8 7h9v9"></path>
+                </svg>
+              </span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ ABOUT ============================ -->
+    <section class="section" id="about">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <p class="kicker">Behind the curtain</p>
+            <h2 class="section-title">A hub, not a rewrite</h2>
+            <p class="section-sub">
+              The lectures are hand-built single-file pages with their own navigation, themes and
+              experiments. This site catalogs them and gives every one a polished frame.
+            </p>
+          </div>
+        </div>
+
+        <div class="about-grid">
+          <article class="about-card reveal">
+            <p class="num">01 / GENERATIONS</p>
+            <h3>Two design generations</h3>
+            <p>
+              Lectures 5–8 ship as “classic” pages with a side table of contents, theme switch and
+              embedded diagrams. Lectures 9–10 are “studio” pages with a tabbed shell, knowledge
+              graph and self-test. Both are preserved exactly as authored.
+            </p>
+          </article>
+          <article class="about-card reveal">
+            <p class="num">02 / PLAYGROUND</p>
+            <h3>Everything is interactive</h3>
+            <p>
+              Every lecture is a single self-contained HTML file: KaTeX typesetting, live inputs and
+              canvas experiments with no build step. Served straight from
+              <span class="mono">/materials</span> — open one in a new tab and it still works.
+            </p>
+          </article>
+          <article class="about-card reveal">
+            <p class="num">03 / SOURCE</p>
+            <h3>Open course, open license</h3>
+            <p>
+              Materials come from{' '}
+              <a href="https://github.com/NsdHSO/AI-Course" target="_blank" rel="noopener">NsdHSO/AI-Course</a>{' '}
+              and are licensed GPLv3. The catalog is generated at build time by scanning the source
+              folder, so new lectures appear automatically.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <span class="footer-brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        AI COURSE HUB · BUILT WITH ASTRO
+      </span>
+      <span>
+        Materials GPLv3 · <a href="https://github.com/NsdHSO/AI-Course" target="_blank" rel="noopener">source repository</a>
+      </span>
+    </div>
+  </footer>
+
+  <CommandPalette />
+
+  <script>
+    // ---------- filters ----------
+    const searchInput = document.getElementById('lecture-search') as HTMLInputElement | null;
+    const chips = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter-lang]'));
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-lecture]'));
+    const status = document.getElementById('filter-status');
+    const noResults = document.getElementById('no-results');
+    let activeLang = 'all';
+
+    const applyFilters = () => {
+      const q = (searchInput?.value ?? '').trim().toLowerCase();
+      let shown = 0;
+
+      for (const card of cards) {
+        const langs = (card.dataset.langs || '').split(' ');
+        const langOk = activeLang === 'all' || langs.includes(activeLang);
+        const textOk = !q || (card.dataset.search || '').includes(q);
+        const visible = langOk && textOk;
+        card.hidden = !visible;
+        if (visible) shown++;
+
+        card.querySelectorAll<HTMLElement>('.lang-pill').forEach((pill) => {
+          pill.hidden = activeLang !== 'all' && pill.dataset.lang !== activeLang;
+        });
+      }
+
+      if (noResults) noResults.hidden = shown > 0;
+      if (status) {
+        const label = activeLang === 'all' ? 'all languages' : activeLang.toUpperCase();
+        status.textContent = `Showing ${shown} of ${cards.length} lectures · ${label}`;
+      }
+    };
+
+    chips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        activeLang = chip.dataset.filterLang || 'all';
+        chips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+        applyFilters();
+      });
+    });
+    searchInput?.addEventListener('input', applyFilters);
+    applyFilters();
+
+    // ---------- continue reading ----------
+    const base = window.location.pathname.replace(/[^/]*$/, '');
+    try {
+      const raw = localStorage.getItem('ai-course:last');
+      if (raw) {
+        const last = JSON.parse(raw) as { slug?: string; lecture?: number; title?: string };
+        if (last.slug) {
+          const link = document.getElementById('continue-link') as HTMLAnchorElement | null;
+          const label = document.getElementById('continue-label');
+          if (link) {
+            link.hidden = false;
+            link.href = `${base}read/${last.slug}`;
+            link.title = last.title || '';
+          }
+          if (label) label.textContent = `Continue · Lecture ${last.lecture ?? ''}`;
+        }
+      }
+    } catch {
+      /* ignore corrupt storage */
+    }
+
+    // ---------- count-up ----------
+    const counters = Array.from(document.querySelectorAll<HTMLElement>('[data-count]'));
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) {
+      counters.forEach((el) => (el.textContent = el.dataset.count || '0'));
+    } else {
+      counters.forEach((el) => {
+        const target = Number(el.dataset.count || 0);
+        const duration = 1100;
+        const start = performance.now() + 250;
+        const tick = (now: number) => {
+          const progress = Math.min(1, Math.max(0, (now - start) / duration));
+          const eased = 1 - Math.pow(1 - progress, 3);
+          el.textContent = String(Math.round(target * eased));
+          if (progress < 1) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+    }
+  </script>
+</Base>
