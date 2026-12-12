@@ -1,5 +1,19 @@
 # AI Course Hub
 
+> **Attribution — please read first**
+>
+> The course content in this repository (the lecture HTML pages and the PDF
+> decks) is **not mine**. It was created by the best teacher I have ever had,
+> whose lectures shaped how thousands of students understand neural networks,
+> backpropagation, optimizers, bias–variance, deep learning and convolutions.
+> All credit for the teaching, the ideas, the writing and the materials belongs
+> to them. This repository simply preserves and serves that work honestly,
+> in the form it was authored, with a small Astro hub wrapped around it.
+> Thank you, Professor — this is your classroom, not mine.
+>
+> Content license: GPLv3 (see `LICENSE`). Materials source:
+> [NsdHSO/AI-Course](https://github.com/NsdHSO/AI-Course).
+
 A fancy Astro server around the `AI-Course` corpus: six interactive lectures
 (neural networks → convolutions), 16 canonical editions in six languages, plus the
 original Romanian course PDFs.
@@ -66,7 +80,8 @@ reading time, widget count (`data-w` mounts + canvases + inputs), KaTeX presence
 - Local fonts loaded from Google Fonts (Inter, Space Grotesk, JetBrains Mono)
 - No tracking, no external services beyond the font CDN
 
-## License
+## License & credits
 
-Course materials: GPLv3, from [NsdHSO/AI-Course](https://github.com/NsdHSO/AI-Course).
-Hub code: same spirit — do what you want, keep the attribution.
+Course materials (lectures + PDFs): **not mine** — created by the best teacher I
+have ever had, licensed GPLv3. See the attribution note at the top of this file.
+Hub code (Astro wrapper): same spirit — do what you want, keep the attribution.
